@@ -18,11 +18,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ru" className={font.variable}>
       <body>
-        <div className="bg-orbs" aria-hidden>
-          <span />
-          <span />
-          <span />
-        </div>
         {children}
       </body>
     </html>
