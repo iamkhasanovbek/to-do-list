@@ -23,6 +23,7 @@ function rowToTask(r: Row, subtasks: Subtask[]): Task {
   return {
     id: String(r.id),
     projectId: str(r.project_id),
+    assignee: str(r.assignee),
     title: String(r.title),
     category: String(r.category),
     deadline: str(r.deadline),
@@ -49,7 +50,7 @@ function rowToSubtask(r: Row): Subtask {
 }
 
 const TASK_COLS =
-  "id, title, category, deadline, is_urgent, is_important, quadrant, priority_reason, completed, completed_at, created_at, position, project_id";
+  "id, title, category, deadline, is_urgent, is_important, quadrant, priority_reason, completed, completed_at, created_at, position, project_id, assignee";
 
 // ---------- Чтение ----------
 export async function listTasks(): Promise<Task[]> {
@@ -98,10 +99,10 @@ export async function insertTasks(tasks: Task[]): Promise<Task[]> {
 
   await db.batch(
     saved.map<Stmt>((t) => ({
-      sql: `INSERT INTO tasks (${TASK_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      sql: `INSERT INTO tasks (${TASK_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       args: [
         t.id, t.title, t.category, t.deadline, t.isUrgent ? 1 : 0, t.isImportant ? 1 : 0, t.quadrant,
-        t.priorityReason, t.completed ? 1 : 0, t.completedAt, t.createdAt, t.position, t.projectId,
+        t.priorityReason, t.completed ? 1 : 0, t.completedAt, t.createdAt, t.position, t.projectId, t.assignee,
       ],
     })),
     "write",
@@ -124,6 +125,7 @@ export interface TaskFields {
   category?: string;
   deadline?: string | null;
   projectId?: string | null;
+  assignee?: string | null;
 }
 
 /** Правка названия, категории и срока (только переданные поля) */
@@ -134,6 +136,7 @@ export async function updateFields(id: string, f: TaskFields) {
   if (f.category !== undefined) { sets.push("category = ?"); args.push(f.category); }
   if (f.deadline !== undefined) { sets.push("deadline = ?"); args.push(f.deadline); }
   if (f.projectId !== undefined) { sets.push("project_id = ?"); args.push(f.projectId); }
+  if (f.assignee !== undefined) { sets.push("assignee = ?"); args.push(f.assignee); }
   if (sets.length === 0) return;
   const db = await getDb();
   const r = await db.execute({ sql: `UPDATE tasks SET ${sets.join(", ")} WHERE id = ?`, args: [...args, id] });

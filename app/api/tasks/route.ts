@@ -1,8 +1,8 @@
 import type { Quadrant, Task } from "@/types/task";
-import { CATEGORIES } from "@/lib/categories";
+import { CATEGORIES, DEFAULT_CATEGORY } from "@/lib/categories";
 import { quadrantFlags, QUADRANT_IDS } from "@/lib/board";
 import { deleteCompleted, insertTasks, listTasks } from "@/lib/server/repo";
-import { badRequest, errorResponse, isId, isIsoDate, readJSON } from "@/lib/server/http";
+import { assigneeValue, badRequest, errorResponse, isId, isIsoDate, readJSON } from "@/lib/server/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
   const title = typeof body?.title === "string" ? body.title.trim() : "";
   if (title.length < 1 || title.length > 200) return badRequest("Название: от 1 до 200 символов");
 
-  const category = body?.category ?? "Другое";
+  const category = body?.category ?? DEFAULT_CATEGORY;
   if (typeof category !== "string" || !(CATEGORIES as readonly string[]).includes(category)) {
     return badRequest("Неизвестная категория");
   }
@@ -53,9 +53,13 @@ export async function POST(req: Request) {
   const projectId = body?.projectId ?? null;
   if (projectId !== null && !isId(projectId)) return badRequest("Некорректный проект");
 
+  const assignee = assigneeValue(body?.assignee);
+  if (assignee === undefined) return badRequest("Ответственный: не больше 60 символов");
+
   const task: Task = {
     id: crypto.randomUUID(),
     projectId,
+    assignee,
     title: title[0].toUpperCase() + title.slice(1),
     category,
     deadline: deadline as string | null,

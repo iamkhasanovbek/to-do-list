@@ -14,7 +14,7 @@ export interface TaskActions {
   onToggleSubtask: (taskId: string, subtaskId: string) => void;
   onEdit: (
     id: string,
-    patch: { title: string; category: string; deadline: string | null; projectId: string | null },
+    patch: { title: string; category: string; deadline: string | null; projectId: string | null; assignee: string | null },
   ) => Promise<void>;
   projects: Project[]; // для переноса задачи в другой проект
 }
@@ -32,7 +32,7 @@ export function TaskCard({ task, actions, dragging, ghost, onGripDown }: Props) 
   const [splitting, setSplitting] = useState(false);
   const [splitError, setSplitError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({ title: "", category: "", deadline: "", projectId: "" }); // projectId "" — без проекта
+  const [draft, setDraft] = useState({ title: "", category: "", deadline: "", projectId: "", assignee: "" }); // projectId "" — без проекта
 
   function startEdit() {
     setDraft({
@@ -40,6 +40,7 @@ export function TaskCard({ task, actions, dragging, ghost, onGripDown }: Props) 
       category: task.category,
       deadline: task.deadline ?? "",
       projectId: task.projectId ?? "",
+      assignee: task.assignee ?? "",
     });
     setEditing(true);
   }
@@ -53,6 +54,7 @@ export function TaskCard({ task, actions, dragging, ghost, onGripDown }: Props) 
       category: draft.category,
       deadline: draft.deadline || null,
       projectId: draft.projectId || null,
+      assignee: draft.assignee.trim() || null,
     });
     setEditing(false);
   }
@@ -128,6 +130,11 @@ export function TaskCard({ task, actions, dragging, ghost, onGripDown }: Props) 
               <input className="input input-line" type="date" value={draft.deadline} aria-label="Срок"
                 onChange={(e) => setDraft({ ...draft, deadline: e.target.value })} />
             </div>
+            <div className="card-edit-row">
+              <input className="input input-line" value={draft.assignee} maxLength={60}
+                placeholder="Ответственный" aria-label="Ответственное лицо"
+                onChange={(e) => setDraft({ ...draft, assignee: e.target.value })} />
+            </div>
             {actions && actions.projects.length > 0 && (
               <div className="card-edit-row">
                 <select className="input input-line" value={draft.projectId} aria-label="Проект"
@@ -159,6 +166,7 @@ export function TaskCard({ task, actions, dragging, ghost, onGripDown }: Props) 
 
           <div className="card-meta">
             <span className="tag">{task.category}</span>
+            {task.assignee && <span className="tag tag-assignee" title="Ответственный">👤 {task.assignee}</span>}
             {dl && !task.completed && <span className={`deadline deadline-${dl.state}`}>{dl.label}</span>}
 
             <div className="card-actions">

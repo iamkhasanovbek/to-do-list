@@ -2,7 +2,7 @@ import "server-only";
 
 import type { Subtask, Task } from "@/types/task";
 import { toQuadrant } from "@/lib/quadrants";
-import { CATEGORIES } from "@/lib/categories";
+import { CATEGORIES, DEFAULT_CATEGORY } from "@/lib/categories";
 import { AIError, generateJSON } from "./gemini";
 
 export const MAX_INPUT = 5000;
@@ -99,7 +99,7 @@ export function normalizeTasks(raw: unknown, nowISO: string): Task[] {
     const category =
       typeof r.category === "string" && (CATEGORIES as readonly string[]).includes(r.category)
         ? r.category
-        : "Другое";
+        : DEFAULT_CATEGORY;
     const deadline = typeof r.deadline === "string" && ISO_DATE.test(r.deadline) ? r.deadline : null;
     const isUrgent = r.isUrgent === true;
     const isImportant = r.isImportant === true;
@@ -108,6 +108,7 @@ export function normalizeTasks(raw: unknown, nowISO: string): Task[] {
     result.push({
       id: crypto.randomUUID(),
       projectId: null, // проект назначает маршрут /api/ai/parse
+      assignee: null,
       title,
       category,
       deadline,

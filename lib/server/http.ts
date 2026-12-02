@@ -28,6 +28,14 @@ export function isColor(v: unknown): v is string {
   return typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
 }
 
+/** Ответственное лицо: до 60 символов; пустое значение — «не назначено» (null). undefined — неверный ввод. */
+export function assigneeValue(v: unknown): string | null | undefined {
+  if (v === null || v === undefined) return null;
+  if (typeof v !== "string") return undefined;
+  const s = v.trim();
+  return s.length > 60 ? undefined : s || null;
+}
+
 /** Название проекта: 1–40 символов */
 export function projectName(v: unknown): string | null {
   const s = typeof v === "string" ? v.trim() : "";

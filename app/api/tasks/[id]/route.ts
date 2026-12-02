@@ -1,6 +1,6 @@
 import { CATEGORIES } from "@/lib/categories";
 import { deleteTask, setCompleted, updateFields, type TaskFields } from "@/lib/server/repo";
-import { badRequest, errorResponse, isId, isIsoDate, isIsoDateTime, readJSON } from "@/lib/server/http";
+import { assigneeValue, badRequest, errorResponse, isId, isIsoDate, isIsoDateTime, readJSON } from "@/lib/server/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +37,11 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if ("projectId" in body) {
     if (body.projectId !== null && !isId(body.projectId)) return badRequest("Некорректный проект");
     fields.projectId = body.projectId as string | null;
+  }
+  if ("assignee" in body) {
+    const a = assigneeValue(body.assignee);
+    if (a === undefined) return badRequest("Ответственный: не больше 60 символов");
+    fields.assignee = a;
   }
   const hasCompleted = "completed" in body;
   if (hasCompleted && typeof body.completed !== "boolean") return badRequest("completed: true/false");

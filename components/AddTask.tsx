@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Quadrant } from "@/types/task";
 import type { NewTask } from "@/lib/api";
-import { CATEGORIES } from "@/lib/categories";
+import { CATEGORIES, DEFAULT_CATEGORY } from "@/lib/categories";
 import { QUADRANTS } from "@/lib/quadrants";
 
 interface Props {
@@ -13,9 +13,10 @@ interface Props {
 /** Быстрое добавление задачи вручную, без ИИ */
 export function AddTask({ onCreate }: Props) {
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState<string>("Другое");
+  const [category, setCategory] = useState<string>(DEFAULT_CATEGORY);
   const [deadline, setDeadline] = useState("");
   const [quadrant, setQuadrant] = useState<Quadrant>("plan");
+  const [assignee, setAssignee] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,8 +28,9 @@ export function AddTask({ onCreate }: Props) {
     setBusy(true);
     setError(null);
     try {
-      await onCreate({ title: title.trim(), category, deadline: deadline || null, quadrant });
+      await onCreate({ title: title.trim(), category, deadline: deadline || null, quadrant, assignee: assignee.trim() || null });
       setTitle("");
+      setAssignee("");
       setDeadline("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Не удалось добавить задачу");
@@ -62,6 +64,8 @@ export function AddTask({ onCreate }: Props) {
             <option key={c} value={c}>{c}</option>
           ))}
         </select>
+        <input className="input input-line" value={assignee} maxLength={60} disabled={busy}
+          onChange={(e) => setAssignee(e.target.value)} placeholder="Ответственный" aria-label="Ответственное лицо" />
         <input className="input input-line" type="date" value={deadline} disabled={busy}
           onChange={(e) => setDeadline(e.target.value)} aria-label="Срок" />
         <button className="btn btn-primary" type="submit" disabled={!canSubmit}>

@@ -59,7 +59,7 @@ export function HomeClient() {
       if (hideDone && t.completed) return false;
       if (category && t.category !== category) return false;
       const q = query.trim().toLowerCase();
-      if (q && !t.title.toLowerCase().includes(q) && !t.subtasks.some((s) => s.title.toLowerCase().includes(q))) {
+      if (q && !t.title.toLowerCase().includes(q) && !(t.assignee ?? "").toLowerCase().includes(q) && !t.subtasks.some((s) => s.title.toLowerCase().includes(q))) {
         return false;
       }
       return true;
@@ -86,7 +86,12 @@ export function HomeClient() {
     }
   };
 
-  const onRemoveProject = async (id: string) => {
+  const logout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    window.location.assign("/login");
+  };
+
+  const onRemoveProject =async (id: string) => {
     if (await removeProject(id)) await reload(); // задачи проекта ушли в «Без проекта»
   };
 
@@ -161,6 +166,7 @@ export function HomeClient() {
         <button type="button" className="btn btn-ghost btn-sm" disabled={doneCount === 0} onClick={onClear}>
           Очистить выполненные
         </button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={logout}>Выйти</button>
       </div>
 
       <Matrix tasks={shown} loading={loading} onMove={moveVisible} actions={actions} />

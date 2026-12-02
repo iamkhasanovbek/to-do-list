@@ -16,6 +16,10 @@ async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
     throw new Error("Нет связи с сервером");
   }
   const data = await res.json().catch(() => null);
+  if (res.status === 401) {
+    window.location.assign("/login"); // сессия кончилась — на страницу входа
+    throw new Error("Нужно войти");
+  }
   if (!res.ok) throw new Error(data?.error ?? `Ошибка сервера (${res.status})`);
   return data as T;
 }
