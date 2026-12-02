@@ -109,6 +109,7 @@ export function normalizeTasks(raw: unknown, nowISO: string): Task[] {
       id: crypto.randomUUID(),
       projectId: null, // проект назначает маршрут /api/ai/parse
       assignee: null,
+      color: null,
       title,
       category,
       deadline,

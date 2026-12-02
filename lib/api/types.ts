@@ -4,6 +4,7 @@ import type { Project, Quadrant, Subtask, Task } from "@/types/task";
 export interface TaskPatch {
   projectId?: string | null;
   assignee?: string | null;
+  color?: string | null;
   completed?: boolean;
   completedAt?: string | null;
   title?: string;
@@ -15,6 +16,7 @@ export interface TaskPatch {
 export interface NewTask {
   projectId: string | null;
   assignee: string | null;
+  color: string | null;
   title: string;
   category: string;
   deadline: string | null;

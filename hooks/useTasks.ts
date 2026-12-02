@@ -220,7 +220,7 @@ export function useTasks(api: TasksApi) {
 
   // ---------- Правка названия, категории, срока ----------
   const edit = useCallback(
-    async (id: string, patch: Pick<TaskPatch, "title" | "category" | "deadline" | "projectId" | "assignee">) => {
+    async (id: string, patch: Pick<TaskPatch, "title" | "category" | "deadline" | "projectId" | "assignee" | "color">) => {
       const before = tasksRef.current.find((t) => t.id === id);
       if (!before) return;
       putTask(id, (t) => ({ ...t, ...patch }));

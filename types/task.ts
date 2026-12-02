@@ -21,6 +21,7 @@ export interface Task {
   id: string;
   projectId: string | null; // null — «Без проекта»
   assignee: string | null; // ответственное лицо
+  color: string | null; // цветная метка (hex из lib/colors.ts)
   title: string;
   category: string;
   deadline: string | null; // дата в формате ISO, например "2026-11-28"

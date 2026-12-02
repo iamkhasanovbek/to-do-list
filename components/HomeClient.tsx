@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Quadrant, Task } from "@/types/task";
 import { CATEGORIES } from "@/lib/categories";
+import { TASK_COLORS } from "@/lib/colors";
 import { api } from "@/lib/api";
 import { groupByQuadrant } from "@/lib/board";
 import { dailyProgress } from "@/lib/progress";
@@ -12,6 +13,7 @@ import { useProjects } from "@/hooks/useProjects";
 import { AddTask } from "./AddTask";
 import { ProjectTabs } from "./ProjectTabs";
 import { BrainDump } from "./BrainDump";
+import { BrainDumpDrawer } from "./BrainDumpDrawer";
 import { DailyProgress } from "./DailyProgress";
 import { Matrix } from "./Matrix";
 import { Toast } from "./Toast";
@@ -23,6 +25,7 @@ export function HomeClient() {
   const { projects, selected, select, ready, create: createProject, update: updateProject, remove: removeProject } =
     useProjects(api, setError);
   const today = useToday();
+  const [chatOpen, setChatOpen] = useState(false); // боковая панель Brain Dump
 
   // Карточкам нужен список проектов, чтобы переносить задачу между ними
   const actions = useMemo(() => ({ ...baseActions, projects }), [baseActions, projects]);
@@ -52,19 +55,21 @@ export function HomeClient() {
   // Поиск и фильтр по категории
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(""); // "" — все категории
+  const [colorFilter, setColorFilter] = useState<string | null>(null); // null — любые цвета
 
   const isShown = useCallback(
     (t: Task) => {
       if (t.projectId !== selected) return false;
       if (hideDone && t.completed) return false;
       if (category && t.category !== category) return false;
+      if (colorFilter && t.color !== colorFilter) return false;
       const q = query.trim().toLowerCase();
       if (q && !t.title.toLowerCase().includes(q) && !(t.assignee ?? "").toLowerCase().includes(q) && !t.subtasks.some((s) => s.title.toLowerCase().includes(q))) {
         return false;
       }
       return true;
     },
-    [selected, hideDone, category, query],
+    [selected, hideDone, category, colorFilter, query],
   );
   const shown = useMemo(() => tasks.filter(isShown), [tasks, isShown]);
 
@@ -134,7 +139,6 @@ export function HomeClient() {
         />
       )}
 
-      <BrainDump onParse={(text) => parse(text, selected)} />
 
       <AddTask onCreate={(input) => create({ ...input, projectId: selected })} />
 
@@ -153,8 +157,16 @@ export function HomeClient() {
             <option value="">Все категории</option>
             {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
-          {(query || category) && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setQuery(""); setCategory(""); }}>
+          <div className="color-filter" role="group" aria-label="Фильтр по цвету">
+            {TASK_COLORS.map((c) => (
+              <button key={c.hex} type="button" aria-pressed={colorFilter === c.hex} aria-label={`Цвет: ${c.name}`}
+                title={c.name} className={`swatch swatch-sm ${colorFilter === c.hex ? "is-on" : ""}`}
+                style={{ background: c.hex }} onClick={() => setColorFilter(colorFilter === c.hex ? null : c.hex)} />
+            ))}
+          </div>
+          {(query || category || colorFilter) && (
+            <button type="button" className="btn btn-ghost btn-sm"
+              onClick={() => { setQuery(""); setCategory(""); setColorFilter(null); }}>
               Сбросить
             </button>
           )}
@@ -170,6 +182,10 @@ export function HomeClient() {
       </div>
 
       <Matrix tasks={shown} loading={loading} onMove={moveVisible} actions={actions} />
+
+      <BrainDumpDrawer open={chatOpen} onToggle={setChatOpen}>
+        <BrainDump onParse={(text) => parse(text, selected)} />
+      </BrainDumpDrawer>
 
       <UndoToast key={deleted?.id} title={deleted?.title ?? null} seconds={UNDO_SECONDS} onUndo={undoDelete} />
 

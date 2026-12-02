@@ -83,7 +83,7 @@ export async function getDb(): Promise<DbClient> {
   schemaReady ??= c.batch(SCHEMA, "write").then(
     // Новые колонки добавляются к уже существующей таблице; если колонка есть — ошибку игнорируем
     async () => {
-      for (const col of ["project_id", "assignee"]) {
+      for (const col of ["project_id", "assignee", "color"]) {
         await c.execute({ sql: `ALTER TABLE tasks ADD COLUMN ${col} TEXT` }).catch(() => undefined);
       }
       // Категории «Другое» больше нет: старые задачи переходят в «Работа»

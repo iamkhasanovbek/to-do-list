@@ -6,6 +6,7 @@ import { deadlineInfo } from "@/lib/dates";
 import { CATEGORIES } from "@/lib/categories";
 import { Checkbox } from "./Checkbox";
 import { SubtaskList } from "./SubtaskList";
+import { ColorPicker } from "./ColorPicker";
 
 export interface TaskActions {
   onToggle: (id: string) => void;
@@ -14,7 +15,7 @@ export interface TaskActions {
   onToggleSubtask: (taskId: string, subtaskId: string) => void;
   onEdit: (
     id: string,
-    patch: { title: string; category: string; deadline: string | null; projectId: string | null; assignee: string | null },
+    patch: { title: string; category: string; deadline: string | null; projectId: string | null; assignee: string | null; color: string | null },
   ) => Promise<void>;
   projects: Project[]; // для переноса задачи в другой проект
 }
@@ -32,7 +33,7 @@ export function TaskCard({ task, actions, dragging, ghost, onGripDown }: Props) 
   const [splitting, setSplitting] = useState(false);
   const [splitError, setSplitError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({ title: "", category: "", deadline: "", projectId: "", assignee: "" }); // projectId "" — без проекта
+  const [draft, setDraft] = useState({ title: "", category: "", deadline: "", projectId: "", assignee: "", color: null as string | null }); // projectId "" — без проекта
 
   function startEdit() {
     setDraft({
@@ -41,6 +42,7 @@ export function TaskCard({ task, actions, dragging, ghost, onGripDown }: Props) 
       deadline: task.deadline ?? "",
       projectId: task.projectId ?? "",
       assignee: task.assignee ?? "",
+      color: task.color,
     });
     setEditing(true);
   }
@@ -55,6 +57,7 @@ export function TaskCard({ task, actions, dragging, ghost, onGripDown }: Props) 
       deadline: draft.deadline || null,
       projectId: draft.projectId || null,
       assignee: draft.assignee.trim() || null,
+      color: draft.color,
     });
     setEditing(false);
   }
@@ -86,6 +89,7 @@ export function TaskCard({ task, actions, dragging, ghost, onGripDown }: Props) 
 
   return (
     <article className={classes} data-task-id={ghost ? undefined : task.id}>
+      {task.color && <span className="task-flag" style={{ background: task.color }} aria-hidden />}
       <div className="card-row">
         <button type="button" className="grip" aria-label="Перетащить задачу" title="Перетащить"
           onPointerDown={onGripDown}>
@@ -134,6 +138,9 @@ export function TaskCard({ task, actions, dragging, ghost, onGripDown }: Props) 
               <input className="input input-line" value={draft.assignee} maxLength={60}
                 placeholder="Ответственный" aria-label="Ответственное лицо"
                 onChange={(e) => setDraft({ ...draft, assignee: e.target.value })} />
+            </div>
+            <div className="card-edit-row">
+              <ColorPicker value={draft.color} onChange={(color) => setDraft({ ...draft, color })} />
             </div>
             {actions && actions.projects.length > 0 && (
               <div className="card-edit-row">
@@ -203,6 +210,8 @@ export function TaskCard({ task, actions, dragging, ghost, onGripDown }: Props) 
 
           {splitError && <div className="field-error">{splitError}</div>}
 
+          <div className="created-at" title="Когда создана задача">{formatCreated(task.createdAt)}</div>
+
           {/* Полоска прогресса по подзадачам */}
           {hasSubs && (
             <div className="sub-progress" aria-hidden>
@@ -221,6 +230,13 @@ export function TaskCard({ task, actions, dragging, ghost, onGripDown }: Props) 
       </div>
     </article>
   );
+}
+
+/** «02.12.2026, 14:05» в часовом поясе браузера */
+function formatCreated(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `Создано ${d.toLocaleDateString("ru-RU")}, ${d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}`;
 }
 
 function SparkIcon() {

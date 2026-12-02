@@ -1,4 +1,5 @@
 import { CATEGORIES } from "@/lib/categories";
+import { isTaskColor } from "@/lib/colors";
 import { deleteTask, setCompleted, updateFields, type TaskFields } from "@/lib/server/repo";
 import { assigneeValue, badRequest, errorResponse, isId, isIsoDate, isIsoDateTime, readJSON } from "@/lib/server/http";
 
@@ -42,6 +43,10 @@ export async function PATCH(req: Request, { params }: Ctx) {
     const a = assigneeValue(body.assignee);
     if (a === undefined) return badRequest("Ответственный: не больше 60 символов");
     fields.assignee = a;
+  }
+  if ("color" in body) {
+    if (body.color !== null && !isTaskColor(body.color)) return badRequest("Неизвестный цвет");
+    fields.color = body.color as string | null;
   }
   const hasCompleted = "completed" in body;
   if (hasCompleted && typeof body.completed !== "boolean") return badRequest("completed: true/false");

@@ -1,5 +1,6 @@
 import type { Quadrant, Task } from "@/types/task";
 import { CATEGORIES, DEFAULT_CATEGORY } from "@/lib/categories";
+import { isTaskColor } from "@/lib/colors";
 import { quadrantFlags, QUADRANT_IDS } from "@/lib/board";
 import { deleteCompleted, insertTasks, listTasks } from "@/lib/server/repo";
 import { assigneeValue, badRequest, errorResponse, isId, isIsoDate, readJSON } from "@/lib/server/http";
@@ -56,10 +57,14 @@ export async function POST(req: Request) {
   const assignee = assigneeValue(body?.assignee);
   if (assignee === undefined) return badRequest("Ответственный: не больше 60 символов");
 
+  const color = body?.color ?? null;
+  if (color !== null && !isTaskColor(color)) return badRequest("Неизвестный цвет");
+
   const task: Task = {
     id: crypto.randomUUID(),
     projectId,
     assignee,
+    color,
     title: title[0].toUpperCase() + title.slice(1),
     category,
     deadline: deadline as string | null,

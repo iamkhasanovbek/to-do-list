@@ -5,6 +5,7 @@ import type { Quadrant } from "@/types/task";
 import type { NewTask } from "@/lib/api";
 import { CATEGORIES, DEFAULT_CATEGORY } from "@/lib/categories";
 import { QUADRANTS } from "@/lib/quadrants";
+import { ColorPicker } from "./ColorPicker";
 
 interface Props {
   onCreate: (input: Omit<NewTask, "projectId">) => Promise<void>; // проект подставит родитель
@@ -17,6 +18,7 @@ export function AddTask({ onCreate }: Props) {
   const [deadline, setDeadline] = useState("");
   const [quadrant, setQuadrant] = useState<Quadrant>("plan");
   const [assignee, setAssignee] = useState("");
+  const [color, setColor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,9 +30,10 @@ export function AddTask({ onCreate }: Props) {
     setBusy(true);
     setError(null);
     try {
-      await onCreate({ title: title.trim(), category, deadline: deadline || null, quadrant, assignee: assignee.trim() || null });
+      await onCreate({ title: title.trim(), category, deadline: deadline || null, quadrant, assignee: assignee.trim() || null, color });
       setTitle("");
       setAssignee("");
+      setColor(null);
       setDeadline("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Не удалось добавить задачу");
@@ -68,6 +71,7 @@ export function AddTask({ onCreate }: Props) {
           onChange={(e) => setAssignee(e.target.value)} placeholder="Ответственный" aria-label="Ответственное лицо" />
         <input className="input input-line" type="date" value={deadline} disabled={busy}
           onChange={(e) => setDeadline(e.target.value)} aria-label="Срок" />
+        <ColorPicker value={color} onChange={setColor} disabled={busy} />
         <button className="btn btn-primary" type="submit" disabled={!canSubmit}>
           Добавить
         </button>
