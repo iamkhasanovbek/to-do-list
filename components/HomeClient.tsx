@@ -159,6 +159,13 @@ export function HomeClient() {
 
       <Matrix tasks={shown} loading={loading} onMove={moveVisible} actions={actions} />
 
+      <footer className="credit">
+        <span className="credit-logo" aria-hidden>OK</span>
+        <span>
+          created by <b>O.Khasanov</b>
+        </span>
+      </footer>
+
       <UndoToast key={deleted?.id} title={deleted?.title ?? null} seconds={UNDO_SECONDS} onUndo={undoDelete} />
 
       {/* Общие ошибки сохранения */}
