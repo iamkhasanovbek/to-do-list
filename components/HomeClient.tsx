@@ -106,6 +106,12 @@ export function HomeClient() {
             <h1 className="brand-title">
               <b>AI</b> Tasks
             </h1>
+            <div className="credit">
+              <span className="credit-logo" aria-hidden>OK</span>
+              <span>
+                created by <b>Otabek Khasanov</b>
+              </span>
+            </div>
           </div>
         </div>
         <DailyProgress progress={progress} />
@@ -158,13 +164,6 @@ export function HomeClient() {
       </div>
 
       <Matrix tasks={shown} loading={loading} onMove={moveVisible} actions={actions} />
-
-      <footer className="credit">
-        <span className="credit-logo" aria-hidden>OK</span>
-        <span>
-          created by <b>O.Khasanov</b>
-        </span>
-      </footer>
 
       <UndoToast key={deleted?.id} title={deleted?.title ?? null} seconds={UNDO_SECONDS} onUndo={undoDelete} />
 
