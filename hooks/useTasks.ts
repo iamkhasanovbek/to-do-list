@@ -185,10 +185,11 @@ export function useTasks(api: TasksApi) {
   );
 
   const parse = useCallback(
-    async (text: string) => {
+    async (text: string, projectId: string | null) => {
       const created = await api.parse(text, {
         today: todayISO(),
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        projectId,
       });
       setTasks((prev) => [...prev, ...created]);
       return created.length;
@@ -197,10 +198,10 @@ export function useTasks(api: TasksApi) {
   );
 
   // ---------- Очистка выполненных ----------
-  const clearCompleted = useCallback(async () => {
-    setTasks((prev) => prev.filter((t) => !t.completed));
+  const clearCompleted = useCallback(async (projectId: string | null) => {
+    setTasks((prev) => prev.filter((t) => !(t.completed && t.projectId === projectId)));
     try {
-      await api.clearCompleted();
+      await api.clearCompleted(projectId);
     } catch (e) {
       fail(e, "Не удалось очистить выполненные");
       await reload();
@@ -219,7 +220,7 @@ export function useTasks(api: TasksApi) {
 
   // ---------- Правка названия, категории, срока ----------
   const edit = useCallback(
-    async (id: string, patch: Pick<TaskPatch, "title" | "category" | "deadline">) => {
+    async (id: string, patch: Pick<TaskPatch, "title" | "category" | "deadline" | "projectId">) => {
       const before = tasksRef.current.find((t) => t.id === id);
       if (!before) return;
       putTask(id, (t) => ({ ...t, ...patch }));
@@ -238,5 +239,5 @@ export function useTasks(api: TasksApi) {
     [toggle, toggleSubtask, remove, split, edit],
   );
 
-  return { tasks, loading, error, clearError, deleted, undoDelete, move, parse, create, clearCompleted, actions };
+  return { tasks, loading, error, setError, clearError, reload, deleted, undoDelete, move, parse, create, clearCompleted, actions };
 }

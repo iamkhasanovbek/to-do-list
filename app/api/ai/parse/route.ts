@@ -1,6 +1,6 @@
 import { MAX_INPUT, parseBrainDump } from "@/lib/server/ai-tasks";
 import { insertTasks } from "@/lib/server/repo";
-import { badRequest, errorResponse, pickTimezone, pickToday, readJSON } from "@/lib/server/http";
+import { badRequest, errorResponse, isId, pickTimezone, pickToday, readJSON } from "@/lib/server/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +19,8 @@ export async function POST(req: Request) {
 
   try {
     const { tasks, model } = await parseBrainDump(text, pickToday(body?.today), pickTimezone(body?.timezone));
-    const saved = await insertTasks(tasks);
+    const projectId = isId(body?.projectId) ? body.projectId : null;
+    const saved = await insertTasks(tasks.map((t) => ({ ...t, projectId })));
     return Response.json({ tasks: saved, model });
   } catch (e) {
     return errorResponse(e);

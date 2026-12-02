@@ -9,8 +9,17 @@ export interface Subtask {
   position: number;
 }
 
+// Проект — отдельная матрица со своими задачами
+export interface Project {
+  id: string;
+  name: string;
+  color: string; // например "#c99a2a"
+  createdAt: string;
+}
+
 export interface Task {
   id: string;
+  projectId: string | null; // null — «Без проекта»
   title: string;
   category: string;
   deadline: string | null; // дата в формате ISO, например "2026-11-28"

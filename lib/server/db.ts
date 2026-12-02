@@ -54,6 +54,14 @@ const SCHEMA: Stmt[] = [
       position  INTEGER NOT NULL DEFAULT 0
     )`,
   },
+  {
+    sql: `CREATE TABLE IF NOT EXISTS projects (
+      id         TEXT PRIMARY KEY,
+      name       TEXT NOT NULL,
+      color      TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )`,
+  },
   { sql: "CREATE INDEX IF NOT EXISTS idx_tasks_quadrant ON tasks (quadrant, position)" },
   { sql: "CREATE INDEX IF NOT EXISTS idx_subtasks_task ON subtasks (task_id, position)" },
 ];
@@ -71,8 +79,10 @@ function connect(): DbClient {
 /** Готовый к работе клиент: подключение + таблицы (один раз на запуск сервера) */
 export async function getDb(): Promise<DbClient> {
   client ??= connect();
-  schemaReady ??= client.batch(SCHEMA, "write").then(
-    () => undefined,
+  const c = client;
+  schemaReady ??= c.batch(SCHEMA, "write").then(
+    // Колонка проекта добавляется к уже существующей таблице; если она есть — ошибку игнорируем
+    () => c.execute({ sql: "ALTER TABLE tasks ADD COLUMN project_id TEXT" }).then(() => undefined, () => undefined),
     (e) => {
       schemaReady = null; // в следующий раз попробуем снова
       throw e;

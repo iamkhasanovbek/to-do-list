@@ -1,6 +1,6 @@
 // Источник данных «сервер»: каждое действие — запрос к нашим route handlers,
 // которые читают и пишут в Turso. Ключи базы и Gemini сюда не попадают.
-import type { Task } from "@/types/task";
+import type { Project, Task } from "@/types/task";
 import { todayISO } from "@/lib/dates";
 import type { TasksApi } from "./types";
 
@@ -52,8 +52,26 @@ export const httpApi: TasksApi = {
     await request(`/api/tasks/${enc(id)}`, { method: "DELETE", keepalive: true });
   },
 
-  async clearCompleted() {
-    await request("/api/tasks?completed=1", { method: "DELETE" });
+  async clearCompleted(projectId) {
+    await request(`/api/tasks?completed=1&project=${enc(projectId ?? "none")}`, { method: "DELETE" });
+  },
+
+  async listProjects() {
+    const { projects } = await request<{ projects: Project[] }>("/api/projects");
+    return projects;
+  },
+
+  async createProject(input) {
+    const { project } = await request<{ project: Project }>("/api/projects", json("POST", input));
+    return project;
+  },
+
+  async updateProject(id, patch) {
+    await request(`/api/projects/${enc(id)}`, json("PATCH", patch));
+  },
+
+  async removeProject(id) {
+    await request(`/api/projects/${enc(id)}`, { method: "DELETE" });
   },
 
   async split(id) {

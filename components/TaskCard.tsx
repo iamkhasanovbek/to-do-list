@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Task } from "@/types/task";
+import type { Project, Task } from "@/types/task";
 import { deadlineInfo } from "@/lib/dates";
 import { CATEGORIES } from "@/lib/categories";
 import { Checkbox } from "./Checkbox";
@@ -12,7 +12,11 @@ export interface TaskActions {
   onDelete: (id: string) => void;
   onSplit: (id: string) => Promise<void>; // попросить ИИ разбить на подзадачи
   onToggleSubtask: (taskId: string, subtaskId: string) => void;
-  onEdit: (id: string, patch: { title: string; category: string; deadline: string | null }) => Promise<void>;
+  onEdit: (
+    id: string,
+    patch: { title: string; category: string; deadline: string | null; projectId: string | null },
+  ) => Promise<void>;
+  projects: Project[]; // для переноса задачи в другой проект
 }
 
 interface Props {
@@ -28,10 +32,15 @@ export function TaskCard({ task, actions, dragging, ghost, onGripDown }: Props) 
   const [splitting, setSplitting] = useState(false);
   const [splitError, setSplitError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({ title: "", category: "", deadline: "" });
+  const [draft, setDraft] = useState({ title: "", category: "", deadline: "", projectId: "" }); // projectId "" — без проекта
 
   function startEdit() {
-    setDraft({ title: task.title, category: task.category, deadline: task.deadline ?? "" });
+    setDraft({
+      title: task.title,
+      category: task.category,
+      deadline: task.deadline ?? "",
+      projectId: task.projectId ?? "",
+    });
     setEditing(true);
   }
 
@@ -39,7 +48,12 @@ export function TaskCard({ task, actions, dragging, ghost, onGripDown }: Props) 
     const title = draft.title.trim();
     if (!actions || !title) return;
     // Список обновится сразу (оптимистично); при ошибке хук откатит и покажет тост
-    void actions.onEdit(task.id, { title, category: draft.category, deadline: draft.deadline || null });
+    void actions.onEdit(task.id, {
+      title,
+      category: draft.category,
+      deadline: draft.deadline || null,
+      projectId: draft.projectId || null,
+    });
     setEditing(false);
   }
 
@@ -114,6 +128,15 @@ export function TaskCard({ task, actions, dragging, ghost, onGripDown }: Props) 
               <input className="input input-line" type="date" value={draft.deadline} aria-label="Срок"
                 onChange={(e) => setDraft({ ...draft, deadline: e.target.value })} />
             </div>
+            {actions && actions.projects.length > 0 && (
+              <div className="card-edit-row">
+                <select className="input input-line" value={draft.projectId} aria-label="Проект"
+                  onChange={(e) => setDraft({ ...draft, projectId: e.target.value })}>
+                  <option value="">Без проекта</option>
+                  {actions.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+              </div>
+            )}
             <div className="card-edit-row">
               <button type="button" className="btn btn-primary btn-sm" disabled={!draft.title.trim()}
                 onClick={saveEdit}>Сохранить</button>

@@ -8,7 +8,9 @@ import { groupByQuadrant } from "@/lib/board";
 import { dailyProgress } from "@/lib/progress";
 import { useTasks, UNDO_SECONDS } from "@/hooks/useTasks";
 import { useToday } from "@/hooks/useToday";
+import { useProjects } from "@/hooks/useProjects";
 import { AddTask } from "./AddTask";
+import { ProjectTabs } from "./ProjectTabs";
 import { BrainDump } from "./BrainDump";
 import { DailyProgress } from "./DailyProgress";
 import { Matrix } from "./Matrix";
@@ -16,9 +18,22 @@ import { Toast } from "./Toast";
 import { UndoToast } from "./UndoToast";
 
 export function HomeClient() {
-  const { tasks, loading, error, clearError, deleted, undoDelete, move, parse, create, clearCompleted, actions } =
-    useTasks(api);
+  const { tasks, loading, error, setError, clearError, reload, deleted, undoDelete, move, parse, create,
+    clearCompleted, actions: baseActions } = useTasks(api);
+  const { projects, selected, select, ready, create: createProject, update: updateProject, remove: removeProject } =
+    useProjects(api, setError);
   const today = useToday();
+
+  // Карточкам нужен список проектов, чтобы переносить задачу между ними
+  const actions = useMemo(() => ({ ...baseActions, projects }), [baseActions, projects]);
+
+  // У каждого проекта своя матрица: показываем только задачи выбранного
+  const projectTasks = useMemo(() => tasks.filter((t) => t.projectId === selected), [tasks, selected]);
+  const counts = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const t of tasks) if (!t.completed) c[t.projectId ?? ""] = (c[t.projectId ?? ""] ?? 0) + 1;
+    return c;
+  }, [tasks]);
 
   // «Скрыть выполненные» запоминаем в браузере
   const [hideDone, setHideDone] = useState(false);
@@ -32,15 +47,15 @@ export function HomeClient() {
     });
   };
 
-  const doneCount = useMemo(() => tasks.filter((t) => t.completed).length, [tasks]);
+  const doneCount = useMemo(() => projectTasks.filter((t) => t.completed).length, [projectTasks]);
 
   // Поиск и фильтр по категории
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(""); // "" — все категории
-  const filtering = hideDone || query.trim() !== "" || category !== "";
 
   const isShown = useCallback(
     (t: Task) => {
+      if (t.projectId !== selected) return false;
       if (hideDone && t.completed) return false;
       if (category && t.category !== category) return false;
       const q = query.trim().toLowerCase();
@@ -49,30 +64,33 @@ export function HomeClient() {
       }
       return true;
     },
-    [hideDone, category, query],
+    [selected, hideDone, category, query],
   );
   const shown = useMemo(() => tasks.filter(isShown), [tasks, isShown]);
 
-  // Матрица знает только видимые задачи, а порядок хранится по всем:
+  // Матрица знает только видимые задачи, а порядок хранится по всем (всех проектов):
   // переводим индекс «среди видимых» в индекс «среди всех» в целевом квадранте
   const moveVisible = useCallback(
     (id: string, to: Quadrant, index: number) => {
-      if (!filtering) return move(id, to, index);
       const full = groupByQuadrant(tasks.filter((t) => t.id !== id))[to];
       const visible = full.filter(isShown);
       const fullIndex = index >= visible.length ? full.length : full.indexOf(visible[index]);
       return move(id, to, fullIndex);
     },
-    [filtering, tasks, move, isShown],
+    [tasks, move, isShown],
   );
 
   const onClear = () => {
     if (doneCount > 0 && window.confirm(`Удалить выполненные задачи (${doneCount}) без возможности отмены?`)) {
-      clearCompleted();
+      clearCompleted(selected);
     }
   };
 
-  const progress = useMemo(() => dailyProgress(tasks, today), [tasks, today]);
+  const onRemoveProject = async (id: string) => {
+    if (await removeProject(id)) await reload(); // задачи проекта ушли в «Без проекта»
+  };
+
+  const progress = useMemo(() => dailyProgress(projectTasks, today), [projectTasks, today]);
   const errorToast = useMemo(
     () => (error ? { id: Date.now(), kind: "error" as const, text: error } : null),
     [error],
@@ -93,9 +111,21 @@ export function HomeClient() {
         <DailyProgress progress={progress} />
       </header>
 
-      <BrainDump onParse={parse} />
+      {ready && (
+        <ProjectTabs
+          projects={projects}
+          selected={selected}
+          counts={counts}
+          onSelect={select}
+          onCreate={createProject}
+          onUpdate={updateProject}
+          onRemove={onRemoveProject}
+        />
+      )}
 
-      <AddTask onCreate={create} />
+      <BrainDump onParse={(text) => parse(text, selected)} />
+
+      <AddTask onCreate={(input) => create({ ...input, projectId: selected })} />
 
       <div className="toolbar">
         <div className="toolbar-filters">

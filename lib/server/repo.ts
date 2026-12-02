@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Quadrant, Subtask, Task } from "@/types/task";
+import type { Project, Quadrant, Subtask, Task } from "@/types/task";
 import { getDb, type Stmt } from "./db";
 
 /**
@@ -22,6 +22,7 @@ const bool = (v: unknown) => Number(v) === 1;
 function rowToTask(r: Row, subtasks: Subtask[]): Task {
   return {
     id: String(r.id),
+    projectId: str(r.project_id),
     title: String(r.title),
     category: String(r.category),
     deadline: str(r.deadline),
@@ -48,7 +49,7 @@ function rowToSubtask(r: Row): Subtask {
 }
 
 const TASK_COLS =
-  "id, title, category, deadline, is_urgent, is_important, quadrant, priority_reason, completed, completed_at, created_at, position";
+  "id, title, category, deadline, is_urgent, is_important, quadrant, priority_reason, completed, completed_at, created_at, position, project_id";
 
 // ---------- Чтение ----------
 export async function listTasks(): Promise<Task[]> {
@@ -97,10 +98,10 @@ export async function insertTasks(tasks: Task[]): Promise<Task[]> {
 
   await db.batch(
     saved.map<Stmt>((t) => ({
-      sql: `INSERT INTO tasks (${TASK_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+      sql: `INSERT INTO tasks (${TASK_COLS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       args: [
         t.id, t.title, t.category, t.deadline, t.isUrgent ? 1 : 0, t.isImportant ? 1 : 0, t.quadrant,
-        t.priorityReason, t.completed ? 1 : 0, t.completedAt, t.createdAt, t.position,
+        t.priorityReason, t.completed ? 1 : 0, t.completedAt, t.createdAt, t.position, t.projectId,
       ],
     })),
     "write",
@@ -122,6 +123,7 @@ export interface TaskFields {
   title?: string;
   category?: string;
   deadline?: string | null;
+  projectId?: string | null;
 }
 
 /** Правка названия, категории и срока (только переданные поля) */
@@ -131,6 +133,7 @@ export async function updateFields(id: string, f: TaskFields) {
   if (f.title !== undefined) { sets.push("title = ?"); args.push(f.title); }
   if (f.category !== undefined) { sets.push("category = ?"); args.push(f.category); }
   if (f.deadline !== undefined) { sets.push("deadline = ?"); args.push(f.deadline); }
+  if (f.projectId !== undefined) { sets.push("project_id = ?"); args.push(f.projectId); }
   if (sets.length === 0) return;
   const db = await getDb();
   const r = await db.execute({ sql: `UPDATE tasks SET ${sets.join(", ")} WHERE id = ?`, args: [...args, id] });
@@ -171,17 +174,66 @@ export async function deleteTask(id: string) {
   if (r.rowsAffected === 0) throw new NotFoundError();
 }
 
-/** Удалить все выполненные задачи (вместе с подзадачами). Возвращает их число. */
-export async function deleteCompleted(): Promise<number> {
+/**
+ * Удалить выполненные задачи одного проекта (null — «Без проекта») вместе с подзадачами.
+ * Возвращает их число.
+ */
+export async function deleteCompleted(projectId: string | null): Promise<number> {
   const db = await getDb();
+  const scope = projectId === null ? "project_id IS NULL" : "project_id = ?";
+  const args = projectId === null ? [] : [projectId];
   const [, r] = await db.batch(
     [
-      { sql: "DELETE FROM subtasks WHERE task_id IN (SELECT id FROM tasks WHERE completed = 1)" },
-      { sql: "DELETE FROM tasks WHERE completed = 1" },
+      { sql: `DELETE FROM subtasks WHERE task_id IN (SELECT id FROM tasks WHERE completed = 1 AND ${scope})`, args },
+      { sql: `DELETE FROM tasks WHERE completed = 1 AND ${scope}`, args },
     ],
     "write",
   );
   return r.rowsAffected;
+}
+
+// ---------- Проекты ----------
+function rowToProject(r: Row): Project {
+  return { id: String(r.id), name: String(r.name), color: String(r.color), createdAt: String(r.created_at) };
+}
+
+export async function listProjects(): Promise<Project[]> {
+  const db = await getDb();
+  const { rows } = await db.execute({ sql: "SELECT id, name, color, created_at FROM projects ORDER BY created_at" });
+  return rows.map(rowToProject);
+}
+
+export async function insertProject(p: Project): Promise<Project> {
+  const db = await getDb();
+  await db.execute({
+    sql: "INSERT INTO projects (id, name, color, created_at) VALUES (?,?,?,?)",
+    args: [p.id, p.name, p.color, p.createdAt],
+  });
+  return p;
+}
+
+export async function updateProject(id: string, f: { name?: string; color?: string }) {
+  const sets: string[] = [];
+  const args: string[] = [];
+  if (f.name !== undefined) { sets.push("name = ?"); args.push(f.name); }
+  if (f.color !== undefined) { sets.push("color = ?"); args.push(f.color); }
+  if (sets.length === 0) return;
+  const db = await getDb();
+  const r = await db.execute({ sql: `UPDATE projects SET ${sets.join(", ")} WHERE id = ?`, args: [...args, id] });
+  if (r.rowsAffected === 0) throw new NotFoundError("Проект");
+}
+
+/** Удалить проект; его задачи переходят в «Без проекта» */
+export async function deleteProject(id: string) {
+  const db = await getDb();
+  const [, r] = await db.batch(
+    [
+      { sql: "UPDATE tasks SET project_id = NULL WHERE project_id = ?", args: [id] },
+      { sql: "DELETE FROM projects WHERE id = ?", args: [id] },
+    ],
+    "write",
+  );
+  if (r.rowsAffected === 0) throw new NotFoundError("Проект");
 }
 
 // ---------- Подзадачи ----------

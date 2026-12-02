@@ -10,7 +10,7 @@ type Ctx = { params: Promise<{ id: string }> };
 /**
  * PATCH /api/tasks/:id — любые из полей:
  *   completed (+ completedAt) — отметка «выполнено»
- *   title, category, deadline — правка задачи
+ *   title, category, deadline, projectId — правка задачи
  */
 export async function PATCH(req: Request, { params }: Ctx) {
   const { id } = await params;
@@ -33,6 +33,10 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if ("deadline" in body) {
     if (body.deadline !== null && !isIsoDate(body.deadline)) return badRequest("Срок должен быть датой YYYY-MM-DD");
     fields.deadline = body.deadline as string | null;
+  }
+  if ("projectId" in body) {
+    if (body.projectId !== null && !isId(body.projectId)) return badRequest("Некорректный проект");
+    fields.projectId = body.projectId as string | null;
   }
   const hasCompleted = "completed" in body;
   if (hasCompleted && typeof body.completed !== "boolean") return badRequest("completed: true/false");

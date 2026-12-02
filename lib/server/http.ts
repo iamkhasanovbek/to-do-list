@@ -23,6 +23,17 @@ export function isId(v: unknown): v is string {
   return typeof v === "string" && /^[\w-]{1,100}$/.test(v);
 }
 
+/** Цвет проекта: #rrggbb */
+export function isColor(v: unknown): v is string {
+  return typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
+}
+
+/** Название проекта: 1–40 символов */
+export function projectName(v: unknown): string | null {
+  const s = typeof v === "string" ? v.trim() : "";
+  return s.length >= 1 && s.length <= 40 ? s : null;
+}
+
 export function badRequest(message: string) {
   return Response.json({ error: message }, { status: 400 });
 }

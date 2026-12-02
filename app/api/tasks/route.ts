@@ -2,7 +2,7 @@ import type { Quadrant, Task } from "@/types/task";
 import { CATEGORIES } from "@/lib/categories";
 import { quadrantFlags, QUADRANT_IDS } from "@/lib/board";
 import { deleteCompleted, insertTasks, listTasks } from "@/lib/server/repo";
-import { badRequest, errorResponse, isIsoDate, readJSON } from "@/lib/server/http";
+import { badRequest, errorResponse, isId, isIsoDate, readJSON } from "@/lib/server/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,13 +16,17 @@ export async function GET() {
   }
 }
 
-/** DELETE /api/tasks?completed=1 — очистить все выполненные задачи */
+/**
+ * DELETE /api/tasks?completed=1&project=<id|none> — очистить выполненные задачи одного проекта
+ * («none» — задачи без проекта)
+ */
 export async function DELETE(req: Request) {
-  if (new URL(req.url).searchParams.get("completed") !== "1") {
-    return badRequest("Укажите ?completed=1");
-  }
+  const params = new URL(req.url).searchParams;
+  if (params.get("completed") !== "1") return badRequest("Укажите ?completed=1");
+  const project = params.get("project");
+  if (project !== "none" && !isId(project)) return badRequest("Укажите &project=<id или none>");
   try {
-    return Response.json({ deleted: await deleteCompleted() });
+    return Response.json({ deleted: await deleteCompleted(project === "none" ? null : project) });
   } catch (e) {
     return errorResponse(e);
   }
@@ -46,8 +50,12 @@ export async function POST(req: Request) {
   const quadrant = body?.quadrant ?? "plan";
   if (!QUADRANT_IDS.includes(quadrant as Quadrant)) return badRequest("Неизвестный квадрант");
 
+  const projectId = body?.projectId ?? null;
+  if (projectId !== null && !isId(projectId)) return badRequest("Некорректный проект");
+
   const task: Task = {
     id: crypto.randomUUID(),
+    projectId,
     title: title[0].toUpperCase() + title.slice(1),
     category,
     deadline: deadline as string | null,

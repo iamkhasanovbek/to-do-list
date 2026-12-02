@@ -7,7 +7,7 @@ import { CATEGORIES } from "@/lib/categories";
 import { QUADRANTS } from "@/lib/quadrants";
 
 interface Props {
-  onCreate: (input: NewTask) => Promise<void>;
+  onCreate: (input: Omit<NewTask, "projectId">) => Promise<void>; // проект подставит родитель
 }
 
 /** Быстрое добавление задачи вручную, без ИИ */
